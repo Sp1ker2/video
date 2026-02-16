@@ -1,0 +1,10 @@
+ 
+
+Terminal programs:
+dbus-monitor
+busctl
+systemctl status
+
+ 
+GUI programs:
+qdbusviewer-qt5
