@@ -146,13 +146,16 @@ def add_archive(file_id: str, file_unique_id: str, file_name: str, message_id: i
     with archive_lock:
         archives = load_archives()
 
-        # Защита от дубликатов по двум критериям
+        # Защита от дубликатов по трём критериям
         for a in archives:
             if a["chat_id"] == chat_id and a["message_id"] == message_id:
                 logger.info(f"Дубликат (message_id) не добавлен: {file_name}")
                 return (a["id"], True)
             if a.get("file_unique_id") == file_unique_id:
                 logger.info(f"Дубликат (file_unique_id) не добавлен: {file_name}")
+                return (a["id"], True)
+            if a.get("file_name") == file_name:
+                logger.info(f"Дубликат (file_name) не добавлен: {file_name}")
                 return (a["id"], True)
 
         next_id = 1
@@ -380,8 +383,11 @@ async def storage_message_handler(update: Update, context: ContextTypes.DEFAULT_
             chat_id=message.chat.id
         )
         if is_duplicate:
-            logger.info(f"Дубликат архива не добавлен: {file_name}")
-            await message.reply_text(f"⚠️ Дубликат: {file_name} уже есть в очереди.")
+            logger.info(f"Дубликат архива не добавлен и удалён: {file_name}")
+            try:
+                await message.delete()
+            except Exception as del_e:
+                logger.warning(f"Не удалось удалить дубликат из чата: {del_e}")
         else:
             logger.info(f"Новый архив добавлен в склад: {file_name} (ID: {archive_id})")
     except Exception as e:
